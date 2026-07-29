@@ -1,0 +1,58 @@
+name: Update RSS Feeds
+
+on:
+  schedule:
+    - cron: '*/1 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate RSS feeds
+        run: |
+          python << 'EOF'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          now = datetime.now(ZoneInfo("America/Denver"))
+
+          time_xml = f'''<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Current Time</title>
+<item>
+<title>{now.strftime("%I:%M %p")}</title>
+<description>{now.strftime("%I:%M %p")}</description>
+</item>
+</channel>
+</rss>'''
+
+          date_xml = f'''<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Current Date</title>
+<item>
+<title>{now.strftime("%A, %B %d, %Y")}</title>
+<description>{now.strftime("%A, %B %d, %Y")}</description>
+</item>
+</channel>
+</rss>'''
+
+          open("time.xml","w").write(time_xml)
+          open("date.xml","w").write(date_xml)
+          EOF
+
+      - name: Commit updated feeds
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add time.xml date.xml
+          git commit -m "Update RSS feeds" || exit 0
+          git push
